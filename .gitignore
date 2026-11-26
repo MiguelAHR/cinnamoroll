@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+
+# Audios antiguos que ya no usa la web (solo se usa feliz_en_tu_dia.mp3)
+assets/musica/flores_amarillas.mp3
+assets/musica/isnt_she_lovely.mp3
+assets/musica/ma_belle_evangeline.mp3

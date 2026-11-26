@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gachapón Sorpresa Cinnamoroll ♡</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Nubes decorativas flotantes -->
+  <div class="sky-clouds" aria-hidden="true">
+    <span class="cloud cloud-1">☁</span>
+    <span class="cloud cloud-2">✦</span>
+    <span class="cloud cloud-3">☁</span>
+    <span class="cloud cloud-4">♡</span>
+    <span class="cloud cloud-5">☁</span>
+    <span class="cloud cloud-6">✦</span>
+  </div>
+
+  <!-- Controles discretos en esquina superior -->
+  <div class="top-controls">
+    <button
+      id="toggle-sound-btn"
+      type="button"
+      class="chip-btn"
+      title="Activar o silenciar efectos de sonido"
+    >
+      🔊 Sonido: ON
+    </button>
+    <button
+      id="toggle-motion-btn"
+      type="button"
+      class="chip-btn"
+      title="Pausar o activar animaciones de fondo"
+    >
+      ☁ Pausar nubes
+    </button>
+  </div>
+
+  <main class="stage">
+    <section class="card" aria-live="polite">
+      <!-- PANTALLA 1: PORTADA -->
+      <div id="screen-portada" class="screen is-active">
+        <div class="sticker-wrap sticker-bounce">
+          <img
+            src="assets/cinna-happy.png"
+            alt="Cinnamoroll feliz"
+            class="sticker sticker-md"
+          />
+        </div>
+        <h1 id="portada-titulo" class="bubble-title">FELIZ CUMPLEAÑOS PRECIOSA</h1>
+        <p id="portada-subtitulo" class="subtitle-text">¿QUIERES VER TU SORPRESA?</p>
+        <div class="btn-row">
+          <button id="btn-no" type="button" class="pill-btn pill-btn-soft">
+            NO GRACIAS
+          </button>
+          <button id="btn-si-portada" type="button" class="pill-btn pill-btn-primary">
+            SI PORFAVOR
+          </button>
+        </div>
+      </div>
+
+      <!-- PANTALLA 2: SÚPLICA ("DI QUE SI PORFAVOR") -->
+      <div id="screen-suplica" class="screen" hidden>
+        <div class="sticker-wrap sticker-wiggle">
+          <img
+            src="assets/cinna-plead.png"
+            alt="Cinnamoroll pidiendo por favor"
+            class="sticker sticker-md"
+          />
+        </div>
+        <h2 id="suplica-titulo" class="bubble-title">POR FAVOR, TE GUSTARA!!</h2>
+        <p id="suplica-subtitulo" class="subtitle-text">DI QUE SI PORFAVOR</p>
+        <div class="btn-row">
+          <button id="btn-si-suplica" type="button" class="pill-btn pill-btn-primary">
+            SI ♡
+          </button>
+        </div>
+      </div>
+
+      <!-- PANTALLA 3: GACHAPÓN INTERACTIVO + VITRINA DE 6 PAQUETES SORPRESA -->
+      <div id="screen-menu" class="screen" hidden>
+        <h2 id="gacha-titulo" class="bubble-title bubble-title-sm">GACHAPÓN DE CINNAMOROLL</h2>
+        <p id="gacha-subtitulo" class="subtitle-text subtitle-sm">
+          GIRA LA MANIJA, RASPA Y ABRE TUS REGALOS EN ORDEN
+        </p>
+
+        <div class="gacha-hub">
+          <!-- Columna izquierda: Máquina Gachapón -->
+          <div class="gacha-machine-col">
+            <div id="gacha-machine" class="gacha-machine">
+              <div class="gacha-topper">
+                <img src="assets/cinna-happy.png" alt="Cinnamoroll" class="gacha-mascot" />
+              </div>
+
+              <div class="gacha-dome">
+                <div id="dome-balls" class="dome-balls" aria-hidden="true"></div>
+                <div class="dome-shine" aria-hidden="true"></div>
+              </div>
+
+              <div class="gacha-body">
+                <div class="gacha-panel">
+                  <button
+                    id="gacha-crank"
+                    type="button"
+                    class="gacha-crank"
+                    aria-label="Girar manija del gachapón"
+                    title="¡Haz clic para girar!"
+                  >
+                    <span class="crank-bar"></span>
+                    <span class="crank-center">♡</span>
+                  </button>
+                  <div class="gacha-chute">
+                    <button
+                      id="dropped-capsule"
+                      type="button"
+                      class="dropped-capsule"
+                      hidden
+                      aria-label="Abrir cápsula caída"
+                    >
+                      <span id="dropped-capsule-num">#1</span>
+                    </button>
+                    <span id="chute-hint" class="chute-empty">Compuerta</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <button id="btn-spin-gacha" type="button" class="pill-btn pill-btn-primary spin-btn">
+              🎲 GIRAR GACHAPÓN
+            </button>
+          </div>
+
+          <!-- Columna derecha: Inventario 6 regalos sorpresa + secciones digitales -->
+          <div class="gacha-inventory-col">
+            <div class="inventory-header">
+              <span class="inventory-title">Tus regalitos</span>
+              <div class="inventory-actions">
+                <span id="inventory-counter" class="inventory-badge">0 / 7</span>
+                <button
+                  id="btn-reset-gacha"
+                  type="button"
+                  class="reset-chip"
+                  title="Reiniciar el gachapón"
+                  hidden
+                >
+                  ↺ Reiniciar
+                </button>
+              </div>
+            </div>
+
+            <div id="inventory-grid" class="inventory-grid"></div>
+
+            <div class="unlocked-bar">
+              <span class="unlocked-label">Sorpresas digitales desbloqueadas:</span>
+              <div id="unlocked-sections" class="unlocked-sections"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 1: TODO ESTO ES PARA TI AMOR -->
+      <div id="screen-frases" class="screen" hidden>
+        <button type="button" class="back-btn" data-back="screen-menu" aria-label="Volver al gachapón">
+          ← Volver al gachapón
+        </button>
+        <h2 id="frases-titulo" class="bubble-title bubble-title-sm">TODO ESTO ES PARA TI AMOR</h2>
+        <p id="frases-subtitulo" class="subtitle-text subtitle-sm">
+          TOCA CADA SOBRECITO PARA ABRIR LO QUE TE ENTREGO ♡
+        </p>
+        <div class="frases-layout">
+          <ul id="frases-izq" class="frases-col"></ul>
+          <div class="frases-center">
+            <div class="frases-mascot-wrap">
+              <img
+                src="assets/cinna-heart.png"
+                alt="Cinnamoroll con corazón"
+                class="sticker sticker-lg sticker-pulse"
+              />
+              <div id="frases-hearts-burst" class="frases-hearts-burst" aria-hidden="true"></div>
+            </div>
+            <p id="frases-progress" class="frases-progress">💌 0 / 8 abiertas</p>
+            <button id="btn-toggle-all-frases" type="button" class="reset-chip frases-all-btn">
+              ✨ Abrir todas
+            </button>
+          </div>
+          <ul id="frases-der" class="frases-col"></ul>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 2: NUESTRA PLAYLIST (Spotify oficial con marco Cinnamoroll) -->
+      <div id="screen-playlist" class="screen" hidden>
+        <button type="button" class="back-btn" data-back="screen-menu" aria-label="Volver al gachapón">
+          ← Volver al gachapón
+        </button>
+        <div class="playlist-header">
+          <img
+            src="assets/cinna-music.png"
+            alt="Cinnamoroll escuchando música"
+            class="sticker-peek"
+          />
+          <h2 id="playlist-titulo" class="bubble-title bubble-title-sm">NUESTRA PLAYLIST</h2>
+        </div>
+
+        <div class="playlist-layout">
+          <div class="cinna-player">
+            <div class="player-top">
+              <div id="player-cover" class="player-cover">
+                <img src="assets/cinna-music.png" alt="Portada Cinnamoroll" />
+              </div>
+              <div class="player-meta">
+                <span class="player-kicker">☁ PLAYLIST CINNAMOROLL</span>
+                <h3 id="player-playlist-name" class="player-playlist-name">Cinnamoroll Love Mix ♡</h3>
+                <p id="player-playlist-author" class="player-playlist-author">Hecha para Shantall</p>
+                <a
+                  id="spotify-external-link"
+                  class="spotify-pill-link"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Abrir playlist completa en Spotify ↗
+                </a>
+              </div>
+            </div>
+
+            <div id="spotify-embed-wrap" class="spotify-embed-wrap">
+              <iframe
+                id="spotify-iframe"
+                title="Playlist de Spotify"
+                width="100%"
+                height="245"
+                frameborder="0"
+                allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                loading="lazy"
+              ></iframe>
+              <p id="spotify-file-tip" class="spotify-full-tip">
+                💡 Si das Play aquí, se pausa "Feliz en tu día" y la playlist sigue sonando aunque vuelvas al gachapón.
+              </p>
+            </div>
+          </div>
+
+          <article class="letter-paper playlist-note">
+            <p id="playlist-dedicatoria"></p>
+          </article>
+        </div>
+      </div>
+
+      <!-- SECCIÓN 3: MIS FOTOS FAVORITAS -->
+      <div id="screen-fotos" class="screen" hidden>
+        <button type="button" class="back-btn" data-back="screen-menu" aria-label="Volver al gachapón">
+          ← Volver al gachapón
+        </button>
+        <h2 id="fotos-titulo" class="bubble-title bubble-title-sm">MIS FOTOS FAVORITAS</h2>
+        <div class="polaroid-stage">
+          <div id="polaroid-grid" class="polaroid-grid"></div>
+          <div class="polaroid-center-mascot" aria-hidden="true">
+            <img src="assets/cinna-happy.png" alt="" class="sticker sticker-polaroid-mascot" />
+          </div>
+        </div>
+        <p class="menu-hint">✨ Haz clic en cualquier foto para verla en grande ✨</p>
+      </div>
+
+      <!-- SECCIÓN 4: TE DEDICO ESTO MI NIÑA -->
+      <div id="screen-carta" class="screen" hidden>
+        <button type="button" class="back-btn" data-back="screen-menu" aria-label="Volver al gachapón">
+          ← Volver al gachapón
+        </button>
+        <h2 id="carta-titulo" class="bubble-title bubble-title-sm">TE DEDICO ESTO MI NIÑA</h2>
+        <div class="carta-layout">
+          <article class="letter-paper carta-col">
+            <p id="carta-izq"></p>
+          </article>
+          <div class="carta-center">
+            <img
+              src="assets/cinna-heart.png"
+              alt="Cinnamoroll enviando amor"
+              class="sticker sticker-md sticker-bounce"
+            />
+          </div>
+          <article class="letter-paper carta-col">
+            <p id="carta-der"></p>
+          </article>
+        </div>
+        <button id="btn-carta-finale" type="button" class="pill-btn pill-btn-gold" hidden>
+          🚨 ¡Espera! Hay una última sorpresa para hoy ✨
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Reproductor independiente GUI para "Feliz en tu día" -->
+  <aside id="bday-player" class="bday-player" aria-label="Reproductor de Feliz en tu día">
+    <div id="bday-disc" class="bday-disc" aria-hidden="true">🎂</div>
+    <div class="bday-info">
+      <div class="bday-title-row">
+        <strong id="bday-title">Feliz en tu día</strong>
+        <span id="bday-status" class="bday-status">Toca ▶ para escuchar</span>
+      </div>
+      <div class="bday-progress-row">
+        <span id="bday-time-cur" class="bday-time">00:00</span>
+        <input
+          id="bday-seek"
+          type="range"
+          min="0"
+          max="100"
+          value="0"
+          class="bday-seek"
+          aria-label="Progreso de Feliz en tu día"
+        />
+        <span id="bday-time-dur" class="bday-time">02:48</span>
+      </div>
+    </div>
+    <button
+      id="bday-play-btn"
+      type="button"
+      class="bday-play-btn"
+      aria-label="Reproducir o pausar Feliz en tu día"
+    >
+      ▶
+    </button>
+    <audio id="bday-audio" loop preload="auto"></audio>
+  </aside>
+
+  <!-- Modal nativo <dialog>: Acercamiento de cápsula -> Apertura -> Raspa y Gana -->
+  <dialog id="gacha-dialog" class="gacha-dialog" closedby="any" aria-labelledby="gift-modal-badge">
+    <div id="capsule-intro" class="capsule-intro" hidden>
+      <div id="intro-capsule" class="intro-capsule">
+        <div class="cap-top">
+          <span id="intro-cap-num" class="cap-num">#1</span>
+          <span class="cap-shine"></span>
+        </div>
+        <div class="cap-seam"></div>
+        <div class="cap-bottom"></div>
+      </div>
+      <div id="intro-burst" class="intro-burst" aria-hidden="true">✨ 🎀 ✨</div>
+      <p id="intro-status-text" class="intro-status-text">¡Salió la cápsula #1!</p>
+    </div>
+
+    <div id="gift-modal-card" class="gift-modal-card">
+      <button
+        id="gift-dialog-close"
+        type="button"
+        class="dialog-close"
+        aria-label="Cerrar cápsula"
+      >
+        ×
+      </button>
+
+      <div id="gift-modal-badge" class="gift-modal-badge">CÁPSULA #1</div>
+      <p id="gift-scratch-hint" class="gift-scratch-hint">
+        ✨ Raspa con tu mouse o dedito para descubrir tu pista ✨
+      </p>
+
+      <div class="scratch-stage">
+        <div class="scratch-prize">
+          <div id="gift-prize-icon" class="gift-prize-icon">🎁</div>
+          <h3 id="gift-prize-name" class="gift-prize-name">¡Sorpresa #1!</h3>
+          <p id="gift-prize-clue" class="gift-prize-clue"></p>
+          <div id="gift-package-tag" class="gift-package-tag">🎁 Busca el paquete #1</div>
+          <div id="confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+        </div>
+
+        <canvas id="scratch-canvas" class="scratch-canvas" width="380" height="230"></canvas>
+      </div>
+
+      <div class="gift-modal-actions">
+        <button id="btn-quick-reveal" type="button" class="chip-btn">
+          ✨ Revelar rápido
+        </button>
+        <button id="btn-open-unlocked-section" type="button" class="pill-btn pill-btn-primary" hidden>
+          Abrir sorpresa ✨
+        </button>
+        <button id="btn-keep-spinning" type="button" class="pill-btn pill-btn-soft" hidden>
+          Seguir jugando 🎲
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal nativo <dialog> para ampliar las Polaroids -->
+  <dialog id="photo-dialog" class="photo-dialog" closedby="any" aria-labelledby="dialog-caption">
+    <div class="dialog-polaroid">
+      <button
+        id="dialog-close-btn"
+        type="button"
+        class="dialog-close"
+        aria-label="Cerrar foto"
+      >
+        ×
+      </button>
+      <div class="dialog-img-frame">
+        <img id="dialog-img" src="" alt="" />
+      </div>
+      <p id="dialog-caption" class="dialog-caption"></p>
+      <span id="dialog-date" class="dialog-date"></span>
+    </div>
+  </dialog>
+
+  <!-- Modal Alerta Final + Pase VIP de Cumpleaños (Parque de las Leyendas + iSushi) -->
+  <dialog id="finale-dialog" class="gacha-dialog finale-dialog" closedby="any" aria-labelledby="finale-alert-title">
+    <!-- Fase 1: Alerta final llamativa -->
+    <div id="finale-alert-step" class="finale-alert-card">
+      <button
+        id="finale-close-alert"
+        type="button"
+        class="dialog-close"
+        aria-label="Cerrar alerta final"
+      >
+        ×
+      </button>
+      <div id="finale-alert-badge" class="finale-alert-badge">🚨 ALERTA FINAL DESBLOQUEADA 🚨</div>
+      <img
+        src="assets/cinna-happy.png"
+        alt="Cinnamoroll celebrando"
+        class="sticker sticker-md sticker-bounce"
+      />
+      <h3 id="finale-alert-title" class="finale-title">¡ESPERA, PRINCESA! 👑</h3>
+      <p id="finale-alert-text" class="finale-lead"></p>
+      <button id="btn-reveal-itinerary" type="button" class="pill-btn pill-btn-gold">
+        🎟️ VER NUESTRO PLAN DE HOY ✨
+      </button>
+    </div>
+
+    <!-- Fase 2: Pase VIP inmersivo del itinerario -->
+    <div id="finale-ticket-step" class="finale-ticket-card" hidden>
+      <div id="finale-confetti-layer" class="confetti-layer" aria-hidden="true"></div>
+      <button
+        id="finale-close-ticket"
+        type="button"
+        class="dialog-close"
+        aria-label="Cerrar pase VIP"
+      >
+        ×
+      </button>
+
+      <div class="ticket-header">
+        <span class="ticket-kicker">☁️ MISIÓN SECRETA DE HOY ☁️</span>
+        <h3 id="finale-ticket-title" class="ticket-title">PASE VIP DE CUMPLEAÑOS</h3>
+        <p id="finale-ticket-sub" class="ticket-sub">VÁLIDO PARA HOY · CON TODO MI AMOR ♡</p>
+      </div>
+
+      <div class="ticket-perforation" aria-hidden="true"></div>
+
+      <div id="finale-stops" class="itinerary-stops"></div>
+
+      <p id="finale-note" class="finale-note"></p>
+
+      <div id="finale-stamp" class="finale-stamp" hidden>✅ CITA CONFIRMADA · ¡VÁMONOS! ♡</div>
+
+      <div class="finale-actions">
+        <button id="btn-accept-date" type="button" class="pill-btn pill-btn-gold">
+          💖 ¡ACEPTO LA CITA! (Sellar Pase VIP)
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

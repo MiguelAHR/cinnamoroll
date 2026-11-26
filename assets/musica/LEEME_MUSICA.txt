@@ -1,0 +1,7 @@
+Copia aquí tus archivos MP3 favoritos con los nombres:
+- cancion1.mp3
+- cancion2.mp3
+- cancion3.mp3
+
+(O cambia las rutas y títulos en la sección "playlist.canciones" dentro de config.js).
+Mientras no pongas los MP3, el reproductor sonará en modo cajita musical de prueba.
