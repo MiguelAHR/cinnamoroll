@@ -213,7 +213,7 @@
 
     if (status) {
       if (playing) {
-        status.textContent = "Sonando 🎂";
+        status.textContent = "Sonando ⛄";
       } else if (bdayAutoPausedBySpotify) {
         status.textContent = "Pausada por Spotify 🎧";
       } else {
@@ -1383,9 +1383,14 @@
     "#f5eae0", // 5: Beige canela pastel
   ];
 
+  const CHIIDOKU_MAX_LIVES = 3;
   let secretTapCount = 0;
   let secretCalmTimer = null;
-  let chiidokuGrid = []; // 0=vacío, 1=X manual, 2=Cinnamoroll
+  let chiidokuGrid = []; // 0=vacío, 1=X manual, 2=Cinnamoroll correcto y fijado
+  let chiidokuLives = CHIIDOKU_MAX_LIVES;
+  let chiidokuGameOver = false;
+  let chiidokuWrongKey = null;
+  let chiidokuWrongTimer = null;
   let chiidokuAutoX = true;
   let chiidokuSolved = false;
   let giftPulseInterval = null;
@@ -1432,14 +1437,62 @@
     }
   }
 
+  function sfxChiidokuRight() {
+    playTone(783.99, 0.09, "triangle", 0.06, 0);
+    playTone(1046.5, 0.13, "triangle", 0.065, 0.07);
+  }
+
+  function sfxChiidokuWrong() {
+    playTone(360, 0.11, "sawtooth", 0.045, 0);
+    playTone(255, 0.16, "sawtooth", 0.045, 0.09);
+  }
+
+  function updateChiidokuHud(lostHeartIdx = -1) {
+    const livesEl = $("chiidoku-lives");
+    const counterEl = $("chiidoku-counter");
+    const retryBtn = $("chiidoku-retry-btn");
+    const board = $("chiidoku-board");
+
+    if (livesEl) {
+      livesEl.innerHTML = "";
+      for (let i = 0; i < CHIIDOKU_MAX_LIVES; i += 1) {
+        const sp = document.createElement("span");
+        sp.className = "life-heart";
+        const alive = i < chiidokuLives;
+        sp.textContent = alive ? "❤️" : "🤍";
+        if (!alive) sp.classList.add("is-lost");
+        if (i === lostHeartIdx) sp.classList.add("is-breaking");
+        livesEl.appendChild(sp);
+      }
+    }
+
+    let placedCount = 0;
+    for (let r = 0; r < CHIIDOKU_N; r += 1) {
+      for (let c = 0; c < CHIIDOKU_N; c += 1) {
+        if (chiidokuGrid[r]?.[c] === 2) placedCount += 1;
+      }
+    }
+    if (counterEl) counterEl.textContent = `🐶 ${placedCount} / ${CHIIDOKU_N}`;
+    if (retryBtn) retryBtn.hidden = !chiidokuGameOver;
+    if (board) board.classList.toggle("is-gameover", chiidokuGameOver);
+  }
+
   function resetChiidoku() {
     chiidokuSolved = false;
+    chiidokuGameOver = false;
+    chiidokuLives = CHIIDOKU_MAX_LIVES;
+    chiidokuWrongKey = null;
+    if (chiidokuWrongTimer) {
+      clearTimeout(chiidokuWrongTimer);
+      chiidokuWrongTimer = null;
+    }
     chiidokuGrid = Array.from({ length: CHIIDOKU_N }, () => Array(CHIIDOKU_N).fill(0));
     const st = $("chiidoku-status");
     if (st) {
       st.className = "chiidoku-status";
-      st.textContent = "Toca una casilla: 1° marca ✕ · 2° coloca a Cinnamoroll 🐶 · 3° borra";
+      st.textContent = "1° toque marca ✕ · 2° toque coloca Cinnamoroll 🐶 (te avisa si va ahí!)";
     }
+    updateChiidokuHud();
     renderChiidoku();
   }
 
@@ -1486,7 +1539,7 @@
     return { placed, conflicts, autoElim };
   }
 
-  function renderChiidoku() {
+  function renderChiidoku(lostHeartIdx = -1) {
     const board = $("chiidoku-board");
     if (!board) return;
     const { placed, conflicts, autoElim } = getChiidokuState();
@@ -1510,14 +1563,20 @@
         if (c > 0 && CHIIDOKU_REGIONS[r][c - 1] !== reg) cell.classList.add("b-left");
 
         if (conflicts.has(key)) cell.classList.add("is-conflict");
+        if (val === 2) cell.classList.add("is-correct");
+        if (chiidokuWrongKey === key) cell.classList.add("is-wrong-flash");
         if (chiidokuSolved && val === 2) cell.classList.add("is-win-pop");
 
         if (val === 2) {
           const img = document.createElement("img");
           img.src = "assets/cinna-happy.png";
-          img.alt = "Cinnamoroll";
+          img.alt = "Cinnamoroll correcto";
           img.className = "chiidoku-cinna";
           cell.appendChild(img);
+          const ok = document.createElement("span");
+          ok.className = "chiidoku-ok-badge";
+          ok.textContent = "✓";
+          cell.appendChild(ok);
         } else if (val === 1) {
           const mk = document.createElement("span");
           mk.className = "chiidoku-mark-x";
@@ -1530,38 +1589,72 @@
         }
 
         cell.addEventListener("click", () => {
-          if (chiidokuSolved) return;
-          chiidokuGrid[r][c] = (chiidokuGrid[r][c] + 1) % 3;
+          if (chiidokuSolved || chiidokuGameOver) return;
+          // Si ya está correcto y fijado, no se borra por accidente!
           if (chiidokuGrid[r][c] === 2) {
-            playTone(740, 0.08, "triangle", 0.055);
-          } else {
-            playTone(520, 0.05, "sine", 0.035);
+            playTone(880, 0.06, "sine", 0.04);
+            return;
           }
-          checkChiidokuProgress();
+          // 1° toque en vacío -> marca ✕ sin riesgo de perder vida
+          if (chiidokuGrid[r][c] === 0) {
+            chiidokuGrid[r][c] = 1;
+            playTone(520, 0.05, "sine", 0.035);
+            renderChiidoku();
+            return;
+          }
+          // 2° toque (sobre ✕) -> intenta colocar a Cinnamoroll y valida al instante!
+          if (CHIIDOKU_SOLUTION[r] === c) {
+            chiidokuGrid[r][c] = 2;
+            sfxChiidokuRight();
+            const stOk = $("chiidoku-status");
+            const countNow = getChiidokuState().placed.length;
+            if (stOk && countNow < CHIIDOKU_N) {
+              stOk.className = "chiidoku-status is-win";
+              stOk.textContent = `¡Súper bien! Ese Cinnamoroll SÍ va ahí ✨ (${countNow} / ${CHIIDOKU_N})`;
+            }
+            updateChiidokuHud();
+            checkChiidokuProgress();
+          } else {
+            // Lugar incorrecto: avisa al instante, marca ✕ y quita 1 vida
+            chiidokuGrid[r][c] = 1;
+            const lostIdx = chiidokuLives - 1;
+            chiidokuLives = Math.max(0, chiidokuLives - 1);
+            chiidokuWrongKey = key;
+            sfxChiidokuWrong();
+            if (chiidokuWrongTimer) clearTimeout(chiidokuWrongTimer);
+            chiidokuWrongTimer = setTimeout(() => {
+              chiidokuWrongKey = null;
+              renderChiidoku();
+            }, 520);
+
+            const stErr = $("chiidoku-status");
+            if (chiidokuLives <= 0) {
+              chiidokuGameOver = true;
+              if (stErr) {
+                stErr.className = "chiidoku-status is-error";
+                stErr.textContent = "¡Te quedaste sin vidas, preciosa! No pasa nada, dale a Reintentar ♡";
+              }
+            } else if (stErr) {
+              stErr.className = "chiidoku-status is-error";
+              stErr.textContent = `¡Ups! Ahí NO va Cinnamoroll ♡ Te quedan ${chiidokuLives} ${chiidokuLives === 1 ? "vida" : "vidas"}`;
+            }
+            renderChiidoku(lostIdx);
+          }
         });
 
         cell.addEventListener("contextmenu", (ev) => {
           ev.preventDefault();
-          if (chiidokuSolved) return;
+          if (chiidokuSolved || chiidokuGameOver || chiidokuGrid[r][c] === 2) return;
           chiidokuGrid[r][c] = chiidokuGrid[r][c] === 1 ? 0 : 1;
           playTone(500, 0.05, "sine", 0.035);
-          checkChiidokuProgress();
+          renderChiidoku();
         });
 
         board.appendChild(cell);
       }
     }
 
-    const st = $("chiidoku-status");
-    if (st && !chiidokuSolved) {
-      if (conflicts.size > 0) {
-        st.className = "chiidoku-status is-error";
-        st.textContent = "¡Ups! Dos Cinnamoroll chocan (misma fila, columna, color o se tocan) ♡";
-      } else {
-        st.className = "chiidoku-status";
-        st.textContent = `Cinnamorolls colocados: ${placed.length} / ${CHIIDOKU_N} · ¡Tú puedes preciosa! ✨`;
-      }
-    }
+    updateChiidokuHud(lostHeartIdx);
   }
 
   function checkChiidokuProgress() {
@@ -1584,23 +1677,19 @@
   }
 
   function giveChiidokuHint() {
-    if (chiidokuSolved) return;
-    // Quitar cualquier Cinnamoroll mal ubicado primero, o colocar 1 correcto faltante
-    for (let r = 0; r < CHIIDOKU_N; r += 1) {
-      for (let c = 0; c < CHIIDOKU_N; c += 1) {
-        if (chiidokuGrid[r][c] === 2 && CHIIDOKU_SOLUTION[r] !== c) {
-          chiidokuGrid[r][c] = 1;
-          playTone(620, 0.08, "sine", 0.05);
-          checkChiidokuProgress();
-          return;
-        }
-      }
-    }
+    if (chiidokuSolved || chiidokuGameOver) return;
     for (let r = 0; r < CHIIDOKU_N; r += 1) {
       const targetC = CHIIDOKU_SOLUTION[r];
       if (chiidokuGrid[r][targetC] !== 2) {
         chiidokuGrid[r][targetC] = 2;
-        playTone(880, 0.1, "triangle", 0.06);
+        sfxChiidokuRight();
+        const stH = $("chiidoku-status");
+        const countNow = getChiidokuState().placed.length;
+        if (stH && countNow < CHIIDOKU_N) {
+          stH.className = "chiidoku-status is-win";
+          stH.textContent = `💡 ¡Pista colocada! Llevas ${countNow} / ${CHIIDOKU_N} ✨`;
+        }
+        updateChiidokuHud();
         checkChiidokuProgress();
         return;
       }
@@ -1884,6 +1973,11 @@
     });
 
     resetBtn?.addEventListener("click", () => {
+      sfxClick();
+      resetChiidoku();
+    });
+
+    $("chiidoku-retry-btn")?.addEventListener("click", () => {
       sfxClick();
       resetChiidoku();
     });

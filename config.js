@@ -5,12 +5,12 @@
  * ============================================================
  */
 window.SORPRESA_CONFIG = {
-  // 0. REPRODUCTOR INDEPENDIENTE AL INICIAR ("Feliz en tu día")
+  // 0. REPRODUCTOR INDEPENDIENTE AL INICIAR ("Snowman · Sia")
   musicaFondo: {
     activa: true,
-    titulo: "Feliz en tu día",
-    subtitulo: "Canción de cumpleaños 🎂",
-    archivo: "assets/musica/feliz_en_tu_dia.mp3",
+    titulo: "Snowman · Sia",
+    subtitulo: "Música de fondo ⛄❄️",
+    archivo: "assets/musica/snowman.mp3",
     volumen: 0.42,
   },
 

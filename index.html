@@ -307,12 +307,12 @@
     </section>
   </main>
 
-  <!-- Reproductor independiente GUI para "Feliz en tu día" -->
-  <aside id="bday-player" class="bday-player" aria-label="Reproductor de Feliz en tu día">
-    <div id="bday-disc" class="bday-disc" aria-hidden="true">🎂</div>
+  <!-- Reproductor independiente GUI para música de fondo ("Snowman · Sia") -->
+  <aside id="bday-player" class="bday-player" aria-label="Reproductor de Snowman">
+    <div id="bday-disc" class="bday-disc" aria-hidden="true">⛄</div>
     <div class="bday-info">
       <div class="bday-title-row">
-        <strong id="bday-title">Feliz en tu día</strong>
+        <strong id="bday-title">Snowman · Sia</strong>
         <span id="bday-status" class="bday-status">Toca ▶ para escuchar</span>
       </div>
       <div class="bday-progress-row">
@@ -324,16 +324,16 @@
           max="100"
           value="0"
           class="bday-seek"
-          aria-label="Progreso de Feliz en tu día"
+          aria-label="Progreso de Snowman"
         />
-        <span id="bday-time-dur" class="bday-time">02:48</span>
+        <span id="bday-time-dur" class="bday-time">02:45</span>
       </div>
     </div>
     <button
       id="bday-play-btn"
       type="button"
       class="bday-play-btn"
-      aria-label="Reproducir o pausar Feliz en tu día"
+      aria-label="Reproducir o pausar Snowman"
     >
       ▶
     </button>
@@ -488,14 +488,27 @@
         <h3 id="secret-game-title" class="secret-title">Cinna-Doku</h3>
         <p class="secret-rules">
           Coloca <strong>1 Cinnamoroll</strong> por cada <strong>fila, columna y color</strong>.<br />
-          ¡No pueden tocarse ni en diagonal!
+          ¡No pueden tocarse ni en diagonal! Tienes <strong>3 vidas</strong> ♡
         </p>
+
+        <div class="chiidoku-hud">
+          <div id="chiidoku-lives" class="chiidoku-lives" aria-label="Vidas restantes">
+            <span class="life-heart">❤️</span>
+            <span class="life-heart">❤️</span>
+            <span class="life-heart">❤️</span>
+          </div>
+          <span id="chiidoku-counter" class="chiidoku-counter">🐶 0 / 6</span>
+        </div>
 
         <div id="chiidoku-board" class="chiidoku-board" role="grid" aria-label="Tablero Cinna-Doku 6 por 6"></div>
 
         <p id="chiidoku-status" class="chiidoku-status">
-          Toca una casilla: 1° marca ✕ · 2° coloca a Cinnamoroll 🐶 · 3° borra
+          1° toque marca ✕ · 2° toque coloca Cinnamoroll 🐶 (te avisa si va ahí!)
         </p>
+
+        <button id="chiidoku-retry-btn" type="button" class="pill-btn pill-btn-primary" hidden>
+          💖 Reintentar (3 vidas)
+        </button>
 
         <div class="chiidoku-controls">
           <button id="chiidoku-auto-btn" type="button" class="chip-btn is-on">✨ Auto-✕: ON</button>
