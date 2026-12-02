@@ -1360,6 +1360,556 @@
   }
 
   // =========================================================
+  // SECRETO SIN PISTAS: CINNAMOROLL DE FONDO -> CINNA-DOKU -> REGALO -> CINE EVANGELINE
+  // =========================================================
+  const CHIIDOKU_N = 6;
+  // Tablero 6x6 medianamente fácil con solución 100% ÚNICA verificada: [1, 4, 0, 3, 5, 2]
+  const CHIIDOKU_REGIONS = [
+    [1, 0, 1, 1, 1, 4],
+    [1, 1, 1, 1, 1, 4],
+    [2, 1, 3, 4, 4, 4],
+    [2, 3, 3, 3, 3, 4],
+    [5, 5, 3, 3, 4, 4],
+    [5, 5, 5, 4, 4, 4],
+  ];
+  const CHIIDOKU_SOLUTION = [1, 4, 0, 3, 5, 2];
+  // 6 colores pastel (0% verde)
+  const CHIIDOKU_COLORS = [
+    "#fff2b2", // 0: Amarillo pastel (1 casilla inicial fácil!)
+    "#cfeaff", // 1: Celeste cielo
+    "#ffd6e8", // 2: Rosa algodón (2 casillas)
+    "#e6daff", // 3: Lila pastel
+    "#ffe4cc", // 4: Durazno pastel
+    "#f5eae0", // 5: Beige canela pastel
+  ];
+
+  let secretTapCount = 0;
+  let secretCalmTimer = null;
+  let chiidokuGrid = []; // 0=vacío, 1=X manual, 2=Cinnamoroll
+  let chiidokuAutoX = true;
+  let chiidokuSolved = false;
+  let giftPulseInterval = null;
+  let cinemaTimers = [];
+  let evangelineFadeTimer = null;
+
+  function sfxSecretTap(step) {
+    // Ruidito tierno incremental: cada toque sube de nota, brillo y entusiasmo!
+    const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+    const base = notes[Math.min(step - 1, notes.length - 1)];
+    playTone(base, 0.085, "sine", 0.055 + step * 0.008, 0);
+    playTone(base * 1.25, 0.10, "triangle", 0.045 + step * 0.008, 0.055);
+    if (step >= 4) {
+      playTone(base * 1.5, 0.11, "sine", 0.05, 0.11);
+    }
+    if (step >= 6) {
+      // Fanfarria mágica al abrir el popup secreto!
+      [659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+        playTone(f, 0.18, "triangle", 0.065, i * 0.065);
+      });
+    }
+  }
+
+  function sfxConfettiExplosion() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, idx) => {
+      playTone(f, 0.2, "triangle", 0.07, idx * 0.055);
+    });
+  }
+
+  function spawnSecretBgPuff(step) {
+    const puffs = $("secret-bg-puffs");
+    if (!puffs) return;
+    const symbols = ["♡", "♪", "✦", "💖", "✨", "🎀"];
+    const colors = ["#ff8cb8", "#5ea8e8", "#f59e0b", "#c084fc", "#f472b6"];
+    const count = step >= 5 ? 3 : 1;
+    for (let i = 0; i < count; i += 1) {
+      const sp = document.createElement("span");
+      sp.className = "secret-puff";
+      sp.textContent = symbols[(step + i) % symbols.length];
+      sp.style.color = colors[(step + i) % colors.length];
+      sp.style.setProperty("--px", `${Math.round((Math.random() - 0.5) * 44)}px`);
+      puffs.appendChild(sp);
+      setTimeout(() => sp.remove(), 900);
+    }
+  }
+
+  function resetChiidoku() {
+    chiidokuSolved = false;
+    chiidokuGrid = Array.from({ length: CHIIDOKU_N }, () => Array(CHIIDOKU_N).fill(0));
+    const st = $("chiidoku-status");
+    if (st) {
+      st.className = "chiidoku-status";
+      st.textContent = "Toca una casilla: 1° marca ✕ · 2° coloca a Cinnamoroll 🐶 · 3° borra";
+    }
+    renderChiidoku();
+  }
+
+  function getChiidokuState() {
+    const placed = [];
+    for (let r = 0; r < CHIIDOKU_N; r += 1) {
+      for (let c = 0; c < CHIIDOKU_N; c += 1) {
+        if (chiidokuGrid[r][c] === 2) placed.push({ r, c, reg: CHIIDOKU_REGIONS[r][c] });
+      }
+    }
+    const conflicts = new Set();
+    for (let i = 0; i < placed.length; i += 1) {
+      for (let j = i + 1; j < placed.length; j += 1) {
+        const a = placed[i];
+        const b = placed[j];
+        const sameRow = a.r === b.r;
+        const sameCol = a.c === b.c;
+        const sameReg = a.reg === b.reg;
+        const touching = Math.abs(a.r - b.r) <= 1 && Math.abs(a.c - b.c) <= 1;
+        if (sameRow || sameCol || sameReg || touching) {
+          conflicts.add(`${a.r},${a.c}`);
+          conflicts.add(`${b.r},${b.c}`);
+        }
+      }
+    }
+    const autoElim = new Set();
+    if (chiidokuAutoX) {
+      placed.forEach((p) => {
+        for (let r = 0; r < CHIIDOKU_N; r += 1) {
+          for (let c = 0; c < CHIIDOKU_N; c += 1) {
+            if (r === p.r && c === p.c) continue;
+            if (
+              r === p.r ||
+              c === p.c ||
+              CHIIDOKU_REGIONS[r][c] === p.reg ||
+              (Math.abs(r - p.r) <= 1 && Math.abs(c - p.c) <= 1)
+            ) {
+              autoElim.add(`${r},${c}`);
+            }
+          }
+        }
+      });
+    }
+    return { placed, conflicts, autoElim };
+  }
+
+  function renderChiidoku() {
+    const board = $("chiidoku-board");
+    if (!board) return;
+    const { placed, conflicts, autoElim } = getChiidokuState();
+    board.innerHTML = "";
+
+    for (let r = 0; r < CHIIDOKU_N; r += 1) {
+      for (let c = 0; c < CHIIDOKU_N; c += 1) {
+        const reg = CHIIDOKU_REGIONS[r][c];
+        const val = chiidokuGrid[r][c];
+        const key = `${r},${c}`;
+        const cell = document.createElement("button");
+        cell.type = "button";
+        cell.className = "chiidoku-cell";
+        cell.style.setProperty("--reg-bg", CHIIDOKU_COLORS[reg]);
+        cell.dataset.r = String(r);
+        cell.dataset.c = String(c);
+
+        if (r > 0 && CHIIDOKU_REGIONS[r - 1][c] !== reg) cell.classList.add("b-top");
+        if (c < CHIIDOKU_N - 1 && CHIIDOKU_REGIONS[r][c + 1] !== reg) cell.classList.add("b-right");
+        if (r < CHIIDOKU_N - 1 && CHIIDOKU_REGIONS[r + 1][c] !== reg) cell.classList.add("b-bottom");
+        if (c > 0 && CHIIDOKU_REGIONS[r][c - 1] !== reg) cell.classList.add("b-left");
+
+        if (conflicts.has(key)) cell.classList.add("is-conflict");
+        if (chiidokuSolved && val === 2) cell.classList.add("is-win-pop");
+
+        if (val === 2) {
+          const img = document.createElement("img");
+          img.src = "assets/cinna-happy.png";
+          img.alt = "Cinnamoroll";
+          img.className = "chiidoku-cinna";
+          cell.appendChild(img);
+        } else if (val === 1) {
+          const mk = document.createElement("span");
+          mk.className = "chiidoku-mark-x";
+          mk.textContent = "✕";
+          cell.appendChild(mk);
+        } else if (autoElim.has(key)) {
+          const dot = document.createElement("span");
+          dot.className = "chiidoku-auto-dot";
+          cell.appendChild(dot);
+        }
+
+        cell.addEventListener("click", () => {
+          if (chiidokuSolved) return;
+          chiidokuGrid[r][c] = (chiidokuGrid[r][c] + 1) % 3;
+          if (chiidokuGrid[r][c] === 2) {
+            playTone(740, 0.08, "triangle", 0.055);
+          } else {
+            playTone(520, 0.05, "sine", 0.035);
+          }
+          checkChiidokuProgress();
+        });
+
+        cell.addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          if (chiidokuSolved) return;
+          chiidokuGrid[r][c] = chiidokuGrid[r][c] === 1 ? 0 : 1;
+          playTone(500, 0.05, "sine", 0.035);
+          checkChiidokuProgress();
+        });
+
+        board.appendChild(cell);
+      }
+    }
+
+    const st = $("chiidoku-status");
+    if (st && !chiidokuSolved) {
+      if (conflicts.size > 0) {
+        st.className = "chiidoku-status is-error";
+        st.textContent = "¡Ups! Dos Cinnamoroll chocan (misma fila, columna, color o se tocan) ♡";
+      } else {
+        st.className = "chiidoku-status";
+        st.textContent = `Cinnamorolls colocados: ${placed.length} / ${CHIIDOKU_N} · ¡Tú puedes preciosa! ✨`;
+      }
+    }
+  }
+
+  function checkChiidokuProgress() {
+    const { placed, conflicts } = getChiidokuState();
+    if (placed.length === CHIIDOKU_N && conflicts.size === 0) {
+      chiidokuSolved = true;
+      renderChiidoku();
+      const st = $("chiidoku-status");
+      if (st) {
+        st.className = "chiidoku-status is-win";
+        st.textContent = "¡LO LOGRASTE PRECIOSA! ✨ Desbloqueando tu regalito secreto...";
+      }
+      sfxWin();
+      setTimeout(() => {
+        showSecretGiftPhase();
+      }, 1050);
+    } else {
+      renderChiidoku();
+    }
+  }
+
+  function giveChiidokuHint() {
+    if (chiidokuSolved) return;
+    // Quitar cualquier Cinnamoroll mal ubicado primero, o colocar 1 correcto faltante
+    for (let r = 0; r < CHIIDOKU_N; r += 1) {
+      for (let c = 0; c < CHIIDOKU_N; c += 1) {
+        if (chiidokuGrid[r][c] === 2 && CHIIDOKU_SOLUTION[r] !== c) {
+          chiidokuGrid[r][c] = 1;
+          playTone(620, 0.08, "sine", 0.05);
+          checkChiidokuProgress();
+          return;
+        }
+      }
+    }
+    for (let r = 0; r < CHIIDOKU_N; r += 1) {
+      const targetC = CHIIDOKU_SOLUTION[r];
+      if (chiidokuGrid[r][targetC] !== 2) {
+        chiidokuGrid[r][targetC] = 2;
+        playTone(880, 0.1, "triangle", 0.06);
+        checkChiidokuProgress();
+        return;
+      }
+    }
+  }
+
+  function spawnGiftConfettiBurst({ count = 16, spread = 95, mini = false } = {}) {
+    const layer = $("secret-gift-confetti");
+    if (!layer) return;
+    const colors = ["#ff9ebb", "#8ac6f5", "#ffe077", "#d8b4fe", "#ffbdd7", "#ffffff"];
+    const shapes = ["♡", "✦", "★", ""];
+    for (let i = 0; i < count; i += 1) {
+      const el = document.createElement("span");
+      el.className = "sg-confetti-piece";
+      const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+      const dist = (mini ? 48 : 85) + Math.random() * spread;
+      const dx = Math.round(Math.cos(ang) * dist);
+      const dy = Math.round(Math.sin(ang) * dist - (mini ? 18 : 24));
+      const sym = shapes[i % shapes.length];
+      if (sym) {
+        el.textContent = sym;
+        el.style.setProperty("--scol", "transparent");
+        el.style.color = colors[i % colors.length];
+        el.style.setProperty("--sfs", `${mini ? 13 : 16 + Math.round(Math.random() * 8)}px`);
+      } else {
+        el.style.setProperty("--scol", colors[i % colors.length]);
+        el.style.setProperty("--sw", `${mini ? 7 : 9 + Math.round(Math.random() * 6)}px`);
+        el.style.setProperty("--sh", `${mini ? 7 : 6 + Math.round(Math.random() * 7)}px`);
+        el.style.setProperty("--srad", i % 2 === 0 ? "50%" : "2px");
+      }
+      el.style.setProperty("--dx", `${dx}px`);
+      el.style.setProperty("--dy", `${dy}px`);
+      el.style.setProperty("--rot", `${Math.round((Math.random() - 0.5) * 720)}deg`);
+      el.style.setProperty("--sdur", `${mini ? 0.85 : 1.15 + Math.random() * 0.45}s`);
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1700);
+    }
+  }
+
+  function stopGiftPulse() {
+    if (giftPulseInterval) {
+      clearInterval(giftPulseInterval);
+      giftPulseInterval = null;
+    }
+  }
+
+  function showSecretGiftPhase() {
+    const pGame = $("secret-phase-game");
+    const pGift = $("secret-phase-gift");
+    const giftBtn = $("secret-gift-btn");
+    if (pGame) pGame.hidden = true;
+    if (pGift) pGift.hidden = false;
+    if (giftBtn) giftBtn.classList.remove("is-opening");
+
+    // Cada 1 segundo acompaña la vibración del regalito con chispitas de confeti!
+    stopGiftPulse();
+    spawnGiftConfettiBurst({ count: 14, spread: 68, mini: true });
+    giftPulseInterval = setInterval(() => {
+      spawnGiftConfettiBurst({ count: 10, spread: 62, mini: true });
+    }, 1000);
+  }
+
+  function populateCinemaSky() {
+    const starsWrap = $("cinema-stars");
+    const fliesWrap = $("cinema-fireflies");
+    if (starsWrap && !starsWrap.children.length) {
+      for (let i = 0; i < 65; i += 1) {
+        const s = document.createElement("span");
+        s.className = "c-star";
+        s.style.left = `${(Math.random() * 100).toFixed(2)}%`;
+        s.style.top = `${(Math.random() * 100).toFixed(2)}%`;
+        s.style.setProperty("--sz", `${(1.8 + Math.random() * 2.8).toFixed(1)}px`);
+        s.style.setProperty("--dur", `${(2.2 + Math.random() * 3.4).toFixed(2)}s`);
+        s.style.setProperty("--del", `${(Math.random() * 3).toFixed(2)}s`);
+        starsWrap.appendChild(s);
+      }
+    }
+    if (fliesWrap && !fliesWrap.children.length) {
+      for (let i = 0; i < 22; i += 1) {
+        const f = document.createElement("span");
+        f.className = "c-firefly";
+        f.style.left = `${(6 + Math.random() * 88).toFixed(2)}%`;
+        f.style.top = `${(35 + Math.random() * 60).toFixed(2)}%`;
+        f.style.setProperty("--sz", `${(4 + Math.random() * 5).toFixed(1)}px`);
+        f.style.setProperty("--fx", `${Math.round((Math.random() - 0.5) * 90)}px`);
+        f.style.setProperty("--dur", `${(7 + Math.random() * 6).toFixed(2)}s`);
+        f.style.setProperty("--del", `${(Math.random() * 5).toFixed(2)}s`);
+        fliesWrap.appendChild(f);
+      }
+    }
+  }
+
+  function clearCinemaTimers() {
+    cinemaTimers.forEach((t) => clearTimeout(t));
+    cinemaTimers = [];
+    if (evangelineFadeTimer) {
+      clearInterval(evangelineFadeTimer);
+      evangelineFadeTimer = null;
+    }
+  }
+
+  function startSecretCinema() {
+    clearCinemaTimers();
+    stopGiftPulse();
+    closeDialogClean($("secret-dialog"));
+
+    // Pausar la música de cumpleaños para que la escena y la cajita musical real brillen
+    if (bdayAudio && !bdayAudio.paused) {
+      bdayAudio.pause();
+      updateBdayUi();
+    }
+
+    const cinema = $("secret-cinema");
+    const story = $("cinema-story");
+    const finale = $("cinema-finale");
+    const nextBtn = $("btn-cinema-evangeline");
+    if (!cinema) return;
+
+    populateCinemaSky();
+    if (story) story.hidden = false;
+    if (finale) finale.hidden = true;
+    if (nextBtn) nextBtn.hidden = true;
+
+    const lines = cinema.querySelectorAll(".cinema-line");
+    lines.forEach((ln) => ln.classList.remove("is-shown"));
+    cinema.hidden = false;
+
+    lines.forEach((ln) => {
+      const delay = Number(ln.dataset.delay || 0);
+      const t = setTimeout(() => {
+        ln.classList.add("is-shown");
+        playTone(659.25 + delay * 0.012, 0.14, "sine", 0.028);
+      }, delay);
+      cinemaTimers.push(t);
+    });
+
+    const tBtn = setTimeout(() => {
+      if (nextBtn) nextBtn.hidden = false;
+    }, 16800);
+    cinemaTimers.push(tBtn);
+  }
+
+  function startEvangelineFinale() {
+    clearCinemaTimers();
+    const story = $("cinema-story");
+    const finale = $("cinema-finale");
+    const evAudio = $("evangeline-audio");
+
+    if (bdayAudio && !bdayAudio.paused) {
+      bdayAudio.pause();
+      updateBdayUi();
+    }
+    if (story) story.hidden = true;
+    if (finale) finale.hidden = false;
+
+    if (evAudio) {
+      try {
+        evAudio.currentTime = 0;
+        evAudio.volume = 0.02;
+        const p = evAudio.play();
+        if (p && typeof p.catch === "function") p.catch(() => {});
+        evangelineFadeTimer = setInterval(() => {
+          if (evAudio.volume < 0.72) {
+            evAudio.volume = Math.min(0.72, evAudio.volume + 0.035);
+          } else {
+            clearInterval(evangelineFadeTimer);
+            evangelineFadeTimer = null;
+          }
+        }, 120);
+      } catch {
+        // Ignorar si autoplay falla
+      }
+    }
+  }
+
+  function closeSecretCinema() {
+    clearCinemaTimers();
+    const cinema = $("secret-cinema");
+    const evAudio = $("evangeline-audio");
+    if (evAudio) {
+      evAudio.pause();
+      evAudio.currentTime = 0;
+    }
+    if (cinema) cinema.hidden = true;
+  }
+
+  function openSecretDialogFromCinna() {
+    const dlg = $("secret-dialog");
+    const shell = $("secret-modal-shell");
+    const bgCinna = $("secret-bg-cinna");
+    if (!dlg || !shell) return;
+
+    const pGame = $("secret-phase-game");
+    const pGift = $("secret-phase-gift");
+    if (pGame) pGame.hidden = false;
+    if (pGift) pGift.hidden = true;
+    stopGiftPulse();
+    resetChiidoku();
+
+    if (bgCinna) {
+      const rect = bgCinna.getBoundingClientRect();
+      const dx = Math.round(rect.left + rect.width / 2 - window.innerWidth / 2);
+      const dy = Math.round(rect.top + rect.height / 2 - window.innerHeight / 2);
+      shell.style.setProperty("--origin-dx", `${dx}px`);
+      shell.style.setProperty("--origin-dy", `${dy}px`);
+    }
+
+    shell.classList.remove("is-blooming");
+    if (typeof dlg.showModal === "function") {
+      if (!dlg.open) dlg.showModal();
+    } else {
+      dlg.setAttribute("open", "open");
+    }
+    void shell.offsetWidth;
+    shell.classList.add("is-blooming");
+  }
+
+  function initSecretEasterEgg() {
+    const bgCinna = $("secret-bg-cinna");
+    const dlg = $("secret-dialog");
+    const closeBtn = $("secret-close-btn");
+    const autoBtn = $("chiidoku-auto-btn");
+    const hintBtn = $("chiidoku-hint-btn");
+    const resetBtn = $("chiidoku-reset-btn");
+    const giftBtn = $("secret-gift-btn");
+    const btnEvangeline = $("btn-cinema-evangeline");
+    const btnCinemaExit = $("btn-cinema-exit");
+
+    if (bgCinna) {
+      bgCinna.addEventListener("click", () => {
+        secretTapCount += 1;
+        if (secretCalmTimer) clearTimeout(secretCalmTimer);
+
+        sfxSecretTap(secretTapCount);
+        spawnSecretBgPuff(secretTapCount);
+
+        const nextOp = Math.min(1, 0.44 + secretTapCount * 0.105);
+        bgCinna.style.opacity = String(nextOp);
+        bgCinna.classList.remove("is-tapped");
+        void bgCinna.offsetWidth;
+        bgCinna.classList.add("is-tapped");
+
+        if (secretTapCount >= 4) {
+          bgCinna.classList.add("is-excited");
+        }
+
+        if (secretTapCount >= 6) {
+          secretTapCount = 0;
+          setTimeout(() => {
+            bgCinna.classList.remove("is-excited", "is-tapped");
+            bgCinna.style.opacity = "";
+            openSecretDialogFromCinna();
+          }, 260);
+          return;
+        }
+
+        secretCalmTimer = setTimeout(() => {
+          secretTapCount = 0;
+          bgCinna.classList.remove("is-excited", "is-tapped");
+          bgCinna.style.opacity = "";
+        }, 8000);
+      });
+    }
+
+    closeBtn?.addEventListener("click", () => {
+      sfxClick();
+      stopGiftPulse();
+      closeDialogClean(dlg);
+    });
+
+    autoBtn?.addEventListener("click", () => {
+      sfxClick();
+      chiidokuAutoX = !chiidokuAutoX;
+      autoBtn.classList.toggle("is-on", chiidokuAutoX);
+      autoBtn.textContent = chiidokuAutoX ? "✨ Auto-✕: ON" : "Auto-✕: OFF";
+      renderChiidoku();
+    });
+
+    hintBtn?.addEventListener("click", () => {
+      giveChiidokuHint();
+    });
+
+    resetBtn?.addEventListener("click", () => {
+      sfxClick();
+      resetChiidoku();
+    });
+
+    giftBtn?.addEventListener("click", () => {
+      if (giftBtn.classList.contains("is-opening")) return;
+      stopGiftPulse();
+      giftBtn.classList.add("is-opening");
+      sfxConfettiExplosion();
+      spawnGiftConfettiBurst({ count: 78, spread: 210, mini: false });
+      setTimeout(() => {
+        startSecretCinema();
+      }, 1150);
+    });
+
+    btnEvangeline?.addEventListener("click", () => {
+      startEvangelineFinale();
+    });
+
+    btnCinemaExit?.addEventListener("click", () => {
+      sfxClick();
+      closeSecretCinema();
+    });
+  }
+
+  // =========================================================
   // INICIALIZACIÓN
   // =========================================================
   function init() {
@@ -1368,6 +1918,7 @@
     initBirthdayPlayer();
     initSpotifyIntegration();
     bindEvents();
+    initSecretEasterEgg();
     refreshGachaAll();
     mostrarPantalla("screen-portada");
   }

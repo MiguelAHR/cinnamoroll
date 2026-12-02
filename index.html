@@ -23,6 +23,18 @@
     <span class="cloud cloud-6">✦</span>
   </div>
 
+  <!-- Cinnamoroll discreto camuflado en el fondo del cielo (sin pistas) -->
+  <button
+    id="secret-bg-cinna"
+    type="button"
+    class="secret-bg-cinna"
+    aria-label="Decoración Cinnamoroll"
+    tabindex="-1"
+  >
+    <img src="assets/cinna-plead.png" alt="" draggable="false" />
+    <span id="secret-bg-puffs" class="secret-bg-puffs" aria-hidden="true"></span>
+  </button>
+
   <!-- Controles discretos en esquina superior -->
   <div class="top-controls">
     <button
@@ -403,7 +415,7 @@
     </div>
   </dialog>
 
-  <!-- Modal Alerta Final + Pase VIP de Cumpleaños (Parque de las Leyendas + iSushi) -->
+  <!-- Modal Alerta Final + Pase VIP de Cumpleaños (Playa Makaha/Waikiki + Barra Libre de Makis) -->
   <dialog id="finale-dialog" class="gacha-dialog finale-dialog" closedby="any" aria-labelledby="finale-alert-title">
     <!-- Fase 1: Alerta final llamativa -->
     <div id="finale-alert-step" class="finale-alert-card">
@@ -461,6 +473,100 @@
       </div>
     </div>
   </dialog>
+
+  <!-- Audio instrumental secreto: Ma Belle Evangeline -->
+  <audio id="evangeline-audio" preload="none" loop src="assets/musica/ma_belle_evangeline_instrumental.wav"></audio>
+
+  <!-- Popup Secreto (nace desde el Cinnamoroll del fondo): Cinna-Doku + Regalito vibrante -->
+  <dialog id="secret-dialog" class="secret-dialog" aria-labelledby="secret-game-title">
+    <div id="secret-modal-shell" class="secret-modal-shell">
+      <button id="secret-close-btn" type="button" class="dialog-close" aria-label="Cerrar">×</button>
+
+      <!-- Fase 1: Minijuego estilo Chiikawa in Chiidoku (Cinnamoroll 6x6 medianamente fácil) -->
+      <div id="secret-phase-game" class="secret-phase">
+        <div class="secret-badge">☁️ SECRETO DESBLOQUEADO ☁️</div>
+        <h3 id="secret-game-title" class="secret-title">Cinna-Doku</h3>
+        <p class="secret-rules">
+          Coloca <strong>1 Cinnamoroll</strong> por cada <strong>fila, columna y color</strong>.<br />
+          ¡No pueden tocarse ni en diagonal!
+        </p>
+
+        <div id="chiidoku-board" class="chiidoku-board" role="grid" aria-label="Tablero Cinna-Doku 6 por 6"></div>
+
+        <p id="chiidoku-status" class="chiidoku-status">
+          Toca una casilla: 1° marca ✕ · 2° coloca a Cinnamoroll 🐶 · 3° borra
+        </p>
+
+        <div class="chiidoku-controls">
+          <button id="chiidoku-auto-btn" type="button" class="chip-btn is-on">✨ Auto-✕: ON</button>
+          <button id="chiidoku-hint-btn" type="button" class="chip-btn">💡 Pista</button>
+          <button id="chiidoku-reset-btn" type="button" class="chip-btn">↺ Reiniciar</button>
+        </div>
+      </div>
+
+      <!-- Fase 2: Regalito vibrante cada 1s + explosión de confeti -->
+      <div id="secret-phase-gift" class="secret-phase secret-gift-phase" hidden>
+        <div class="secret-badge">✨ ¡NIVEL COMPLETADO! ✨</div>
+        <h3 class="secret-title">Tienes un regalito escondido...</h3>
+        <div class="secret-gift-stage">
+          <div id="secret-gift-confetti" class="secret-gift-confetti" aria-hidden="true"></div>
+          <button id="secret-gift-btn" type="button" class="secret-gift-box" aria-label="Abrir regalo secreto">
+            <span class="sg-lid">
+              <span class="sg-bow-left"></span>
+              <span class="sg-bow-right"></span>
+              <span class="sg-bow-knot"></span>
+              <span class="sg-ribbon-h"></span>
+            </span>
+            <span class="sg-body">
+              <span class="sg-ribbon-v"></span>
+              <span class="sg-heart">♡</span>
+            </span>
+          </button>
+        </div>
+        <p class="secret-gift-prompt">Toca el regalito para abrirlo ✨</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Fase 3 & 4: Escenografía cinematográfica tipo video + Ma Belle Evangeline Instrumental ("Te amo ♡") -->
+  <div id="secret-cinema" class="secret-cinema" hidden aria-live="polite">
+    <div class="cinema-stars" id="cinema-stars" aria-hidden="true"></div>
+    <div class="cinema-fireflies" id="cinema-fireflies" aria-hidden="true"></div>
+    <div class="cinema-bar cinema-bar-top" aria-hidden="true"></div>
+    <div class="cinema-bar cinema-bar-bottom" aria-hidden="true"></div>
+
+    <!-- Escena A: Líneas cinematográficas tipo video -->
+    <div id="cinema-story" class="cinema-story">
+      <div class="cinema-evangeline-star" aria-hidden="true">✦</div>
+      <div id="cinema-lines" class="cinema-lines">
+        <p class="cinema-line" data-delay="600">Faltó un regalo, preciosa...</p>
+        <p class="cinema-line" data-delay="3100">Uno muy especial...</p>
+        <p class="cinema-line" data-delay="5600">Uno hecho a mano y con mucha dedicación...</p>
+        <p class="cinema-line" data-delay="8600">Hecho con demasiado cariño y amor...</p>
+        <p class="cinema-line" data-delay="11600">Espero te guste...</p>
+        <p class="cinema-line cinema-line-reveal" data-delay="14600">
+          Revisa en el último cajón de la derecha de mi cómoda y verás la sorpresa... ♡
+        </p>
+      </div>
+      <button id="btn-cinema-evangeline" type="button" class="cinema-next-btn" hidden>
+        ✨ Ya escuché mi sorpresa... tocar para continuar ♡
+      </button>
+    </div>
+
+    <!-- Escena B: Cierre con Evangeline (instrumental) + Te amo ♡ -->
+    <div id="cinema-finale" class="cinema-finale" hidden>
+      <div class="evangeline-big-star" aria-hidden="true">✦</div>
+      <h2 class="cinema-te-amo">Te amo ♡</h2>
+      <p class="cinema-te-amo-sub">Mi estrella más bonita, hoy y siempre ✨</p>
+      <div class="cinema-music-pill">
+        <span class="cinema-music-dot"></span>
+        <span>Ma Belle Evangeline · Instrumental</span>
+      </div>
+      <button id="btn-cinema-exit" type="button" class="cinema-exit-btn">
+        Volver a tu sorpresa ♡
+      </button>
+    </div>
+  </div>
 
   <script src="config.js"></script>
   <script src="app.js"></script>
